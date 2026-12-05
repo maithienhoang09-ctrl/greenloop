@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Leaf } from 'lucide-react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { GreenLoopProvider, useGreenLoop } from './context/GreenLoopContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardView, type AppView } from './components/DashboardView';
@@ -169,6 +170,7 @@ export default function App() {
       <GreenLoopProvider>
         <AppShell />
       </GreenLoopProvider>
+      <SpeedInsights />
     </ErrorBoundary>
   );
 }
