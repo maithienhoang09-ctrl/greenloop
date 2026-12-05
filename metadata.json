@@ -1,0 +1,6 @@
+{
+  "name": "GreenLoop Thái Hòa",
+  "description": "Nền tảng Kinh tế Tuần hoàn Học đường THPT Thái Hòa — Trao đổi SGK, tái chế EcoDrop, Trợ lý GreenAI và Quỹ Sách Tiếp Sức đồng bộ thời gian thực.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student or teacher account profile with Green Points wallet and personal stats.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "className": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "gp": { "type": "number", "description": "Green Points balance (0 to 100000)" },
+        "itemsPostedCount": { "type": "number" },
+        "itemsClaimedCount": { "type": "number" },
+        "wasteSubmittedKg": { "type": "number" },
+        "donatedGp": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "className",
+        "email",
+        "gp",
+        "itemsPostedCount",
+        "itemsClaimedCount",
+        "wasteSubmittedKg",
+        "donatedGp",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketplaceItem": {
+      "title": "MarketplaceItem",
+      "description": "School-wide EduSwap item listed for Green Points exchange.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["SGK", "Sách tham khảo", "Đồng phục", "Dụng cụ"] },
+        "grade": { "type": "string", "enum": ["Khối 10", "Khối 11", "Khối 12", "Chung"] },
+        "condition": { "type": "string", "enum": ["Như mới 95%", "Còn tốt 85%", "Dùng ổn 70%"] },
+        "gp": { "type": "number", "description": "Exchange price in GP (10 to 500)" },
+        "desc": { "type": "string", "maxLength": 400 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerClass": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "status": { "type": "string", "enum": ["available", "claimed", "completed", "cancelled"] },
+        "claimedBy": { "type": "string", "maxLength": 128 },
+        "claimedByName": { "type": "string", "maxLength": 80 },
+        "claimedByClass": { "type": "string", "maxLength": 30 },
+        "claimCode": { "type": "string", "maxLength": 32 },
+        "visibility": { "type": "string", "enum": ["school"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "grade",
+        "condition",
+        "gp",
+        "desc",
+        "ownerId",
+        "ownerName",
+        "ownerClass",
+        "status",
+        "claimedBy",
+        "claimedByName",
+        "claimedByClass",
+        "claimCode",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EcoDropReceipt": {
+      "title": "EcoDropReceipt",
+      "description": "Recycling drop-off declaration with QR check-in code for EcoDrop station volunteers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "className": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "wasteType": { "type": "string", "enum": ["paper", "pet", "alu", "battery"] },
+        "amount": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "earnedGp": { "type": "number" },
+        "savedCo2": { "type": "number" },
+        "receiptCode": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "studentName",
+        "className",
+        "wasteType",
+        "amount",
+        "weightKg",
+        "earnedGp",
+        "savedCo2",
+        "receiptCode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClassScore": {
+      "title": "ClassScore",
+      "description": "Class-level Green Leaderboard entry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "points": { "type": "number" },
+        "wasteKg": { "type": "number" },
+        "contributionsCount": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["school"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "points", "wasteKg", "contributionsCount", "visibility", "updatedAt"]
+    },
+    "SchoolStats": {
+      "title": "SchoolStats",
+      "description": "Aggregated school-wide KPIs and Book Fund progress.",
+      "type": "object",
+      "properties": {
+        "itemsExchanged": { "type": "number" },
+        "wasteKg": { "type": "number" },
+        "co2Kg": { "type": "number" },
+        "fundGp": { "type": "number" },
+        "fundTargetGp": { "type": "number" },
+        "paperKg": { "type": "number" },
+        "petKg": { "type": "number" },
+        "aluKg": { "type": "number" },
+        "batteryKg": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["school"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "itemsExchanged",
+        "wasteKg",
+        "co2Kg",
+        "fundGp",
+        "fundTargetGp",
+        "paperKg",
+        "petKg",
+        "aluKg",
+        "batteryKg",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Public school-wide activity feed entry without PII.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "delta": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "type": { "type": "string", "enum": ["plus", "minus"] },
+        "category": { "type": "string", "enum": ["swap", "ecodrop", "fund", "reward"] },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["school"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "delta", "type", "category", "actorId", "visibility", "createdAt"]
+    },
+    "RedemptionRecord": {
+      "title": "RedemptionRecord",
+      "description": "Student reward voucher or Book Fund donation record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "className": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "kind": { "type": "string", "enum": ["reward", "donation"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "costGp": { "type": "number" },
+        "voucherCode": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "studentName",
+        "className",
+        "kind",
+        "title",
+        "costGp",
+        "voucherCode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Trusted station volunteer or teacher admin role document.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin", "volunteer"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile documents (strictly owner/admin accessible due to email PII)."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/MarketplaceItem" },
+      "description": "Public school-wide EduSwap marketplace items."
+    },
+    "/ecodrops/{dropId}": {
+      "schema": { "$ref": "#/entities/EcoDropReceipt" },
+      "description": "Student EcoDrop recycling receipts."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/ClassScore" },
+      "description": "Class leaderboard scores for THPT Thái Hòa."
+    },
+    "/schoolStats/{statId}": {
+      "schema": { "$ref": "#/entities/SchoolStats" },
+      "description": "School-wide KPI aggregate document at /schoolStats/overview."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "School-wide live green activity feed."
+    },
+    "/redemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/RedemptionRecord" },
+      "description": "Personal eco-reward vouchers and Book Fund donation records."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized volunteer/admin UIDs."
+    }
+  }
+}

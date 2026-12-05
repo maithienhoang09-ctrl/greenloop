@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GreenLoop Thái Hòa – Nền tảng Kinh tế Tuần hoàn Học đường</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22c4-4 8-7.5 8-12a8 8 0 1 0-16 0c0 4.5 4 8 8 12z" />
+            <path d="M9.5 10.5c1.5-2 4-2.5 5.5-1.5-1 2.5-3 3.5-5.5 1.5z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">GreenLoop Thái Hòa</div>
+          <div class="brand-sub">Vòng tuần hoàn xanh • THPT Thái Hòa 2026–2027</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Điều hướng chính">
+        <button class="nav-btn active" data-view="dashboard">Tổng quan</button>
+        <button class="nav-btn" data-view="eduswap">Chợ Xanh EduSwap</button>
+        <button class="nav-btn" data-view="ecodrop">Trạm EcoDrop</button>
+        <button class="nav-btn" data-view="greenai">Trợ lý GreenAI</button>
+        <button class="nav-btn" data-view="community">Lớp Xanh &amp; Quỹ Sách</button>
+      </nav>
+
+      <div class="wallet-area">
+        <div class="wallet-pill" title="Tài khoản học sinh demo">
+          <span class="wallet-student" id="studentNameBadge">Nguyễn Minh Anh • 11A2</span>
+          <span class="wallet-balance" id="walletBalance">180 GP</span>
+        </div>
+        <button class="btn-reset" id="btnResetDemo" title="Khôi phục dữ liệu mẫu ban đầu">Đặt lại demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="view-dashboard" class="view-section active">
+      <div class="hero-banner">
+        <div>
+          <span class="hero-badge">Sản phẩm mẫu MVP • Cuộc thi Khởi nghiệp 2026–2027</span>
+          <h1>Đổi Sách Cũ &amp; Rác Tái Chế lấy Điểm Xanh tại THPT Thái Hòa</h1>
+          <p>
+            Kết nối học sinh toàn trường trao đổi sách giáo khoa, đồng phục, dụng cụ học tập còn tốt và phân loại rác tái chế tại Trạm Xanh giờ ra chơi — tiết kiệm chi phí, bảo vệ môi trường và gây Quỹ Sách Tiếp Sức.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-white" data-jump="eduswap">Khám phá Chợ Xanh</button>
+          <button class="btn btn-outline-white" data-jump="ecodrop">Ghi nhận tái chế</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <span class="kpi-label">SGK &amp; Đồ dùng đã trao đổi</span>
+          <span class="kpi-value" id="kpiItems">48</span>
+          <span class="kpi-sub">Tiết kiệm ~45% chi phí mua mới</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Rác tái chế thu gom</span>
+          <span class="kpi-value" id="kpiWasteKg">126.5 kg</span>
+          <span class="kpi-sub">Giấy vở, chai PET, lon nhôm, pin cũ</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Lượng CO₂ giảm phát thải</span>
+          <span class="kpi-value" id="kpiCo2">218.4 kg</span>
+          <span class="kpi-sub">Tương đương ~10 cây xanh trưởng thành</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Quỹ Sách Tiếp Sức</span>
+          <span class="kpi-value" id="kpiFundBooks">12 bộ</span>
+          <span class="kpi-sub" id="kpiFundPointsSub">Đã góp 1.200 / 2.000 GP mục tiêu</span>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Cơ cấu vật liệu tái chế tại trường (kg)</span>
+            <span class="tag">Cập nhật trực tiếp</span>
+          </h2>
+          <div id="wasteChartContainer"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Hoạt động xanh gần đây</span>
+            <button class="btn btn-outline btn-sm" data-jump="community">Xem xếp hạng lớp</button>
+          </h2>
+          <ul class="activity-list" id="activityFeed"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: EDUSWAP -->
+    <section id="view-eduswap" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Chợ Xanh Học Đường (EduSwap)</h1>
+          <p class="section-desc">Trao đổi SGK, đồng phục, dụng cụ học tập hoàn toàn bằng Điểm Xanh (GP) — không dùng tiền mặt.</p>
+        </div>
+        <button class="btn btn-primary" id="btnOpenPostModal">+ Đăng đồ cũ lên chợ (+15 GP)</button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" class="search-input" id="searchInput" placeholder="Tìm nhanh: SGK Toán 11, Casio, đồng phục, ĐGNL..." />
+        <div class="pill-group" id="categoryFilters">
+          <button class="filter-pill active" data-cat="Tất cả">Tất cả</button>
+          <button class="filter-pill" data-cat="SGK">SGK</button>
+          <button class="filter-pill" data-cat="Sách tham khảo">Sách tham khảo</button>
+          <button class="filter-pill" data-cat="Đồng phục">Đồng phục</button>
+          <button class="filter-pill" data-cat="Dụng cụ">Dụng cụ</button>
+        </div>
+        <select class="form-control" id="gradeFilter" style="width: auto; min-width: 140px;">
+          <option value="Tất cả">Tất cả khối</option>
+          <option value="Khối 10">Khối 10</option>
+          <option value="Khối 11">Khối 11</option>
+          <option value="Khối 12">Khối 12</option>
+          <option value="Chung">Dùng chung</option>
+        </select>
+      </div>
+
+      <div class="items-grid" id="marketplaceGrid"></div>
+    </section>
+
+    <!-- VIEW 3: ECODROP -->
+    <section id="view-ecodrop" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Trạm Đổi Rác Tái Chế (EcoDrop)</h1>
+          <p class="section-desc">Ghi nhận giấy vở, nhựa sạch, lon nhôm, pin cũ tại Trạm Xanh giờ ra chơi để nhận Điểm Xanh và cộng điểm thi đua lớp.</p>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <h2 class="card-title">Khai báo vật liệu nộp tại Trạm Xanh</h2>
+          <form id="ecodropForm">
+            <div class="form-group">
+              <label class="form-label" for="wasteType">Loại vật liệu tái chế</label>
+              <select class="form-control" id="wasteType">
+                <option value="paper">Giấy vở / Sách báo cũ (10 GP / kg)</option>
+                <option value="pet">Chai nhựa PET đã làm sạch (15 GP / kg)</option>
+                <option value="alu">Lon nhôm nước giải khát (25 GP / kg)</option>
+                <option value="battery">Pin cũ thu gom an toàn (5 GP / viên)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="wasteAmount" id="wasteAmountLabel">Khối lượng (kg)</label>
+              <input type="number" class="form-control" id="wasteAmount" min="0.5" max="100" step="0.5" value="2" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="wasteClass">Cộng điểm thi đua cho Chi đoàn lớp</label>
+              <select class="form-control" id="wasteClass">
+                <option value="11A2">Lớp 11A2 (Lớp của bạn)</option>
+                <option value="10A1">Lớp 10A1</option>
+                <option value="10A4">Lớp 10A4</option>
+                <option value="11A5">Lớp 11A5</option>
+                <option value="12A1">Lớp 12A1</option>
+                <option value="12A3">Lớp 12A3</option>
+              </select>
+            </div>
+
+            <div class="preview-box">
+              <div>
+                <div style="font-size:0.82rem;color:var(--slate-600);">Điểm Xanh dự kiến nhận</div>
+                <strong style="font-size:1.2rem;color:var(--emerald-700);" id="previewGp">+20 GP</strong>
+              </div>
+              <div>
+                <div style="font-size:0.82rem;color:var(--slate-600);">Giảm phát thải ước tính</div>
+                <strong style="font-size:1.1rem;color:var(--slate-800);" id="previewCo2">3.0 kg CO₂</strong>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Xác nhận &amp; Tạo phiếu QR check-in</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Phiếu xác nhận điện tử Trạm Xanh</h2>
+          <div id="ecoReceiptArea" class="receipt-box">
+            <p style="color:var(--slate-500);margin:24px 0;">
+              Chọn vật liệu bên trái và bấm <strong>Xác nhận</strong> để tạo mã QR đối soát với đội Tình nguyện viên Trạm Xanh.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: GREENAI -->
+    <section id="view-greenai" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Trợ lý GreenAI – Phân loại &amp; Định giá Xanh</h1>
+          <p class="section-desc">Tra cứu nhanh cách xử lý rác học đường hoặc ước tính Điểm Xanh cho sách/đồ dùng trước khi mang tới trường.</p>
+        </div>
+      </div>
+
+      <div class="ai-disclaimer">
+        <strong>Minh bạch AI có trách nhiệm (Mục III.3):</strong> Trong phiên bản mẫu MVP chạy offline, GreenAI sử dụng bộ tri thức phân loại chuẩn do nhóm học sinh biên soạn và kiểm chứng. Ở giai đoạn mở rộng có internet, AI chỉ hỗ trợ gợi ý nhận diện hình ảnh/định giá, quyết định cuối cùng luôn do học sinh và Ban quản lý Trạm Xanh xác nhận.
+      </div>
+
+      <div class="card">
+        <div class="ai-search-row">
+          <input type="text" class="search-input" id="aiQueryInput" placeholder="Nhập tên món đồ hoặc loại rác (VD: chai trà sữa, hộp xốp, pin tiểu, SGK Toán 11)..." />
+          <button class="btn btn-primary" id="btnAskAi">Tra cứu ngay</button>
+        </div>
+
+        <div class="pill-group" id="aiQuickChips">
+          <button class="filter-pill" data-query="chai trà sữa">Ly / chai trà sữa</button>
+          <button class="filter-pill" data-query="pin tiểu">Pin tiểu đã hết</button>
+          <button class="filter-pill" data-query="SGK lớp 11">SGK lớp 11 cũ</button>
+          <button class="filter-pill" data-query="hộp xốp">Hộp xốp đựng cơm</button>
+          <button class="filter-pill" data-query="giấy kiểm tra">Giấy vở / đề cũ</button>
+          <button class="filter-pill" data-query="casio">Máy tính Casio cũ</button>
+          <button class="filter-pill" data-query="đồng phục">Đồng phục cũ</button>
+        </div>
+
+        <div id="aiResultContainer"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: COMMUNITY -->
+    <section id="view-community" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Thi đua Lớp Xanh &amp; Quỹ Sách Tiếp Sức</h1>
+          <p class="section-desc">Lan tỏa tinh thần tương thân tương ái và gắn kết phong trào thi đua xanh giữa các chi đoàn.</p>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Bảng xếp hạng Chi đoàn Xanh</span>
+            <span class="tag">Học kỳ I • 2026–2027</span>
+          </h2>
+          <div id="leaderboardList"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <h2 class="card-title">Quỹ Sách Tiếp Sức (Hỗ trợ bạn vượt khó)</h2>
+            <p style="font-size:0.88rem;color:var(--slate-600);margin-top:0;">
+              Mỗi <strong>100 GP</strong> quyên góp tương đương nguồn lực trao tặng <strong>1 bộ SGK hoàn chỉnh</strong> cho học sinh có hoàn cảnh khó khăn đầu năm học.
+            </p>
+            <div style="display:flex;justify-content:space-between;font-size:0.86rem;font-weight:700;margin-bottom:6px;">
+              <span id="fundProgressText">1.200 / 2.000 GP (12/20 bộ sách)</span>
+              <span id="fundPercentText" style="color:var(--emerald-700);">60%</span>
+            </div>
+            <div class="progress-track" style="margin-bottom:14px;">
+              <div class="progress-fill" id="fundProgressBar" style="width:60%;"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm donate-btn" data-amount="20">Góp 20 GP</button>
+              <button class="btn btn-primary btn-sm donate-btn" data-amount="50">Góp 50 GP</button>
+              <button class="btn btn-outline btn-sm donate-btn" data-amount="100">Góp 100 GP (1 bộ sách)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Đổi quà Xanh &amp; Kỷ niệm chương</h2>
+            <div class="reward-grid" id="rewardsGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    Sản phẩm mẫu dự thi <strong>Cuộc thi “Học sinh THPT Thái Hòa với ý tưởng khởi nghiệp” năm học 2026–2027</strong> • Chạy 100% offline trên trình duyệt (dữ liệu lưu tại thiết bị hiện tại).
+  </footer>
+
+  <!-- MODAL: ĐĂNG VẬT PHẨM MỚI -->
+  <div class="modal-backdrop" id="postModal" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="postModalTitle" style="margin:0;font-size:1.15rem;">Đăng đồ học tập lên Chợ Xanh</h2>
+        <button class="modal-close" id="btnClosePostModal" aria-label="Đóng">×</button>
+      </div>
+      <form id="postItemForm">
+        <div class="form-group">
+          <label class="form-label" for="itemTitleInput">Tên vật phẩm</label>
+          <input type="text" class="form-control" id="itemTitleInput" placeholder="VD: Bộ SGK Ngữ văn 11 Chân trời sáng tạo" required />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label class="form-label" for="itemCategoryInput">Danh mục</label>
+            <select class="form-control" id="itemCategoryInput">
+              <option value="SGK">SGK</option>
+              <option value="Sách tham khảo">Sách tham khảo</option>
+              <option value="Đồng phục">Đồng phục</option>
+              <option value="Dụng cụ">Dụng cụ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="itemGradeInput">Khối lớp</label>
+            <select class="form-control" id="itemGradeInput">
+              <option value="Khối 10">Khối 10</option>
+              <option value="Khối 11">Khối 11</option>
+              <option value="Khối 12">Khối 12</option>
+              <option value="Chung">Dùng chung</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label class="form-label" for="itemConditionInput">Tình trạng</label>
+            <select class="form-control" id="itemConditionInput">
+              <option value="Như mới 95%">Như mới 95%</option>
+              <option value="Còn tốt 85%">Còn tốt 85%</option>
+              <option value="Dùng ổn 70%">Dùng ổn 70%</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="itemPriceInput">Điểm Xanh đề xuất (GP)</label>
+            <input type="number" class="form-control" id="itemPriceInput" min="10" max="300" step="5" value="45" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="itemDescInput">Mô tả ngắn</label>
+          <textarea class="form-control" id="itemDescInput" rows="2" placeholder="VD: Sách bọc bìa cẩn thận, không viết vẽ bậy..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Đăng lên Chợ Xanh (+15 GP thưởng)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: XÁC NHẬN ĐỔI ĐỒ -->
+  <div class="modal-backdrop" id="claimModal" role="dialog" aria-modal="true" aria-labelledby="claimModalTitle">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-head">
+        <h2 id="claimModalTitle" style="margin:0;font-size:1.15rem;">Đặt đổi thành công!</h2>
+        <button class="modal-close" id="btnCloseClaimModal" aria-label="Đóng">×</button>
+      </div>
+      <div id="claimModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'thoang271009@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'className', 'email', 'gp',
+          'itemsPostedCount', 'itemsClaimedCount', 'wasteSubmittedKg', 'donatedGp',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'className', 'email', 'gp',
+          'itemsPostedCount', 'itemsClaimedCount', 'wasteSubmittedKg', 'donatedGp',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.className is string && data.className.size() >= 2 && data.className.size() <= 30
+        && data.email is string && data.email.size() <= 120
+        && data.gp is number && data.gp >= 0 && data.gp <= 100000
+        && data.itemsPostedCount is number && data.itemsPostedCount >= 0 && data.itemsPostedCount <= 10000
+        && data.itemsClaimedCount is number && data.itemsClaimedCount >= 0 && data.itemsClaimedCount <= 10000
+        && data.wasteSubmittedKg is number && data.wasteSubmittedKg >= 0 && data.wasteSubmittedKg <= 100000
+        && data.donatedGp is number && data.donatedGp >= 0 && data.donatedGp <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'grade', 'condition', 'gp', 'desc',
+          'ownerId', 'ownerName', 'ownerClass', 'status',
+          'claimedBy', 'claimedByName', 'claimedByClass', 'claimCode',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'grade', 'condition', 'gp', 'desc',
+          'ownerId', 'ownerName', 'ownerClass', 'status',
+          'claimedBy', 'claimedByName', 'claimedByClass', 'claimCode',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.category is string && data.category in ['SGK', 'Sách tham khảo', 'Đồng phục', 'Dụng cụ']
+        && data.grade is string && data.grade in ['Khối 10', 'Khối 11', 'Khối 12', 'Chung']
+        && data.condition is string && data.condition in ['Như mới 95%', 'Còn tốt 85%', 'Dùng ổn 70%']
+        && data.gp is number && data.gp >= 10 && data.gp <= 500
+        && data.desc is string && data.desc.size() <= 400
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.ownerClass is string && data.ownerClass.size() >= 2 && data.ownerClass.size() <= 30
+        && data.status is string && data.status in ['available', 'claimed', 'completed', 'cancelled']
+        && data.claimedBy is string && data.claimedBy.size() <= 128
+        && data.claimedByName is string && data.claimedByName.size() <= 80
+        && data.claimedByClass is string && data.claimedByClass.size() <= 30
+        && data.claimCode is string && data.claimCode.size() <= 32
+        && data.visibility is string && data.visibility == 'school'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEcoDrop(data) {
+      return data.keys().hasAll([
+          'userId', 'studentName', 'className', 'wasteType',
+          'amount', 'weightKg', 'earnedGp', 'savedCo2',
+          'receiptCode', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'studentName', 'className', 'wasteType',
+          'amount', 'weightKg', 'earnedGp', 'savedCo2',
+          'receiptCode', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80
+        && data.className is string && data.className.size() >= 2 && data.className.size() <= 30
+        && data.wasteType is string && data.wasteType in ['paper', 'pet', 'alu', 'battery']
+        && data.amount is number && data.amount > 0 && data.amount <= 500
+        && data.weightKg is number && data.weightKg > 0 && data.weightKg <= 500
+        && data.earnedGp is number && data.earnedGp > 0 && data.earnedGp <= 15000
+        && data.savedCo2 is number && data.savedCo2 > 0 && data.savedCo2 <= 3000
+        && data.receiptCode is string && data.receiptCode.size() >= 6 && data.receiptCode.size() <= 32
+        && data.status is string && data.status in ['pending', 'verified', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClassScore(data) {
+      return data.keys().hasAll(['name', 'points', 'wasteKg', 'contributionsCount', 'visibility', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'points', 'wasteKg', 'contributionsCount', 'visibility', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 30
+        && data.points is number && data.points >= 0 && data.points <= 1000000
+        && data.wasteKg is number && data.wasteKg >= 0 && data.wasteKg <= 100000
+        && data.contributionsCount is number && data.contributionsCount >= 0 && data.contributionsCount <= 100000
+        && data.visibility is string && data.visibility == 'school'
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolStats(data) {
+      return data.keys().hasAll([
+          'itemsExchanged', 'wasteKg', 'co2Kg', 'fundGp', 'fundTargetGp',
+          'paperKg', 'petKg', 'aluKg', 'batteryKg', 'visibility', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'itemsExchanged', 'wasteKg', 'co2Kg', 'fundGp', 'fundTargetGp',
+          'paperKg', 'petKg', 'aluKg', 'batteryKg', 'visibility', 'updatedAt'
+        ])
+        && data.itemsExchanged is number && data.itemsExchanged >= 0 && data.itemsExchanged <= 1000000
+        && data.wasteKg is number && data.wasteKg >= 0 && data.wasteKg <= 1000000
+        && data.co2Kg is number && data.co2Kg >= 0 && data.co2Kg <= 5000000
+        && data.fundGp is number && data.fundGp >= 0 && data.fundGp <= 10000000
+        && data.fundTargetGp is number && data.fundTargetGp > 0 && data.fundTargetGp <= 10000000
+        && data.paperKg is number && data.paperKg >= 0 && data.paperKg <= 1000000
+        && data.petKg is number && data.petKg >= 0 && data.petKg <= 1000000
+        && data.aluKg is number && data.aluKg >= 0 && data.aluKg <= 1000000
+        && data.batteryKg is number && data.batteryKg >= 0 && data.batteryKg <= 1000000
+        && data.visibility is string && data.visibility == 'school'
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['text', 'delta', 'type', 'category', 'actorId', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['text', 'delta', 'type', 'category', 'actorId', 'visibility', 'createdAt'])
+        && data.text is string && data.text.size() >= 3 && data.text.size() <= 240
+        && data.delta is string && data.delta.size() >= 1 && data.delta.size() <= 32
+        && data.type is string && data.type in ['plus', 'minus']
+        && data.category is string && data.category in ['swap', 'ecodrop', 'fund', 'reward']
+        && isValidId(data.actorId)
+        && data.visibility is string && data.visibility == 'school'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRedemption(data) {
+      return data.keys().hasAll([
+          'userId', 'studentName', 'className', 'kind', 'title',
+          'costGp', 'voucherCode', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'studentName', 'className', 'kind', 'title',
+          'costGp', 'voucherCode', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80
+        && data.className is string && data.className.size() >= 2 && data.className.size() <= 30
+        && data.kind is string && data.kind in ['reward', 'donation']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.costGp is number && data.costGp > 0 && data.costGp <= 5000
+        && data.voucherCode is string && data.voucherCode.size() >= 4 && data.voucherCode.size() <= 32
+        && data.status is string && data.status in ['pending', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['role', 'createdAt'])
+        && data.keys().hasOnly(['role', 'createdAt'])
+        && data.role is string && data.role in ['admin', 'volunteer']
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private User Profiles (contains email PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && userId == request.auth.uid
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().gp == 120
+        && incoming().itemsPostedCount == 0
+        && incoming().itemsClaimedCount == 0
+        && incoming().wasteSubmittedKg == 0
+        && incoming().donatedGp == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId) && (
+              // Action: Update display name or class
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'className', 'updatedAt']) ||
+              // Action: Bounded GP/stat mutation from posting, claiming, EcoDrop, donation, or reward
+              (
+                incoming().gp >= 0
+                && incoming().gp <= existing().gp + 2500
+                && incoming().itemsPostedCount >= existing().itemsPostedCount
+                && incoming().itemsPostedCount <= existing().itemsPostedCount + 1
+                && incoming().itemsClaimedCount >= existing().itemsClaimedCount
+                && incoming().itemsClaimedCount <= existing().itemsClaimedCount + 1
+                && incoming().wasteSubmittedKg >= existing().wasteSubmittedKg
+                && incoming().wasteSubmittedKg <= existing().wasteSubmittedKg + 100
+                && incoming().donatedGp >= existing().donatedGp
+                && incoming().donatedGp <= existing().donatedGp + 500
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'gp', 'itemsPostedCount', 'itemsClaimedCount', 'wasteSubmittedKg', 'donatedGp', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Public School Marketplace (EduSwap)
+    match /items/{itemId} {
+      allow get: if isValidId(itemId) && existing().visibility == 'school';
+      allow list: if existing().visibility == 'school';
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidItem(incoming())
+        && (isAdmin() || incoming().ownerId == request.auth.uid)
+        && incoming().status == 'available'
+        && incoming().claimedBy == ''
+        && incoming().claimedByName == ''
+        && incoming().claimedByClass == ''
+        && incoming().claimCode == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status != 'completed' && existing().status != 'cancelled' && (
+              // Action: Claim available item (cannot claim own item)
+              (
+                existing().status == 'available'
+                && existing().ownerId != request.auth.uid
+                && incoming().status == 'claimed'
+                && incoming().claimedBy == request.auth.uid
+                && incoming().claimCode.size() >= 6
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'claimedBy', 'claimedByName', 'claimedByClass', 'claimCode', 'updatedAt'
+                ])
+              ) ||
+              // Action: Claimant releases reservation back to available
+              (
+                existing().status == 'claimed'
+                && existing().claimedBy == request.auth.uid
+                && incoming().status == 'available'
+                && incoming().claimedBy == ''
+                && incoming().claimedByName == ''
+                && incoming().claimedByClass == ''
+                && incoming().claimCode == ''
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'claimedBy', 'claimedByName', 'claimedByClass', 'claimCode', 'updatedAt'
+                ])
+              ) ||
+              // Action: Owner marks claimed item handed over
+              (
+                existing().ownerId == request.auth.uid
+                && existing().status == 'claimed'
+                && incoming().status == 'completed'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              ) ||
+              // Action: Owner edits or cancels their available listing
+              (
+                existing().ownerId == request.auth.uid
+                && existing().status == 'available'
+                && incoming().status in ['available', 'cancelled']
+                && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'desc', 'gp', 'condition', 'status', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(itemId)
+        && (isAdmin() || (existing().ownerId == request.auth.uid && existing().status == 'available'));
+    }
+
+    // 3. EcoDrop Recycling Receipts
+    match /ecodrops/{dropId} {
+      allow get: if isValidId(dropId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(dropId)
+        && isValidEcoDrop(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(dropId)
+        && isValidEcoDrop(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(dropId) && isAdmin();
+    }
+
+    // 4. Class Leaderboard
+    match /classes/{classId} {
+      allow get: if isValidId(classId) && existing().visibility == 'school';
+      allow list: if existing().visibility == 'school';
+      allow create: if isVerifiedUser()
+        && isValidId(classId)
+        && isValidClassScore(incoming())
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (incoming().points <= 2500 && incoming().wasteKg <= 100 && incoming().contributionsCount <= 1));
+      allow update: if isVerifiedUser()
+        && isValidId(classId)
+        && isValidClassScore(incoming())
+        && incoming().name == existing().name
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().points >= existing().points
+            && incoming().points <= existing().points + 2500
+            && incoming().wasteKg >= existing().wasteKg
+            && incoming().wasteKg <= existing().wasteKg + 100
+            && incoming().contributionsCount >= existing().contributionsCount
+            && incoming().contributionsCount <= existing().contributionsCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['points', 'wasteKg', 'contributionsCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(classId) && isAdmin();
+    }
+
+    // 5. School Aggregate KPIs (overview document)
+    match /schoolStats/{statId} {
+      allow get: if isValidId(statId) && statId == 'overview' && (resource == null || existing().visibility == 'school');
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(statId)
+        && statId == 'overview'
+        && isValidSchoolStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().itemsExchanged <= 1
+            && incoming().wasteKg <= 100
+            && incoming().co2Kg <= 500
+            && incoming().fundGp <= 500
+            && incoming().fundTargetGp == 2000
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(statId)
+        && statId == 'overview'
+        && isValidSchoolStats(incoming())
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().itemsExchanged >= existing().itemsExchanged
+            && incoming().itemsExchanged <= existing().itemsExchanged + 1
+            && incoming().wasteKg >= existing().wasteKg
+            && incoming().wasteKg <= existing().wasteKg + 100
+            && incoming().co2Kg >= existing().co2Kg
+            && incoming().co2Kg <= existing().co2Kg + 500
+            && incoming().fundGp >= existing().fundGp
+            && incoming().fundGp <= existing().fundGp + 500
+            && incoming().fundTargetGp == existing().fundTargetGp
+            && incoming().paperKg >= existing().paperKg
+            && incoming().petKg >= existing().petKg
+            && incoming().aluKg >= existing().aluKg
+            && incoming().batteryKg >= existing().batteryKg
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'itemsExchanged', 'wasteKg', 'co2Kg', 'fundGp',
+              'paperKg', 'petKg', 'aluKg', 'batteryKg', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(statId) && isAdmin();
+    }
+
+    // 6. School Activity Feed (immutable log)
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && existing().visibility == 'school';
+      allow list: if existing().visibility == 'school';
+      allow create: if isVerifiedUser()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(activityId) && isAdmin();
+    }
+
+    // 7. Reward Redemptions & Book Fund Donations
+    match /redemptions/{redemptionId} {
+      allow get: if isValidId(redemptionId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(redemptionId)
+        && isValidRedemption(incoming())
+        && incoming().userId == request.auth.uid
+        && (
+          (incoming().kind == 'reward' && incoming().status == 'pending') ||
+          (incoming().kind == 'donation' && incoming().status == 'completed')
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(redemptionId)
+        && isValidRedemption(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(redemptionId) && isAdmin();
+    }
+
+    // 8. Admin Registry
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isSignedIn() && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(adminUid) && isAdmin() && isValidAdminMember(incoming()) && incoming().createdAt == request.time;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+  }
+}
