@@ -9,7 +9,7 @@ interface DashboardViewProps {
 }
 
 export function DashboardView({ onNavigate }: DashboardViewProps) {
-  const { schoolStats, activities, user, profile, hasLiveDatabaseData, signInWithGoogle } = useGreenLoop();
+  const { schoolStats, activities, user, profile, signingIn, signInWithGoogle } = useGreenLoop();
 
   const fundProgress = calculateBookFundProgress(schoolStats.fundGp, schoolStats.fundTargetGp);
 
@@ -19,7 +19,8 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
     { key: 'alu', label: WASTE_RATES.alu.shortLabel, val: schoolStats.aluKg, color: WASTE_RATES.alu.color },
     { key: 'battery', label: WASTE_RATES.battery.shortLabel, val: schoolStats.batteryKg, color: WASTE_RATES.battery.color },
   ];
-  const maxMaterialKg = Math.max(...materialRows.map((m) => m.val), 10);
+  const hasAnyWaste = schoolStats.wasteKg > 0;
+  const maxMaterialKg = Math.max(...materialRows.map((m) => m.val), 1);
 
   return (
     <div className="space-y-8">
@@ -56,10 +57,11 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
               {!user && (
                 <button
                   type="button"
+                  disabled={signingIn}
                   onClick={signInWithGoogle}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-emerald-200 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-emerald-200 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
                 >
-                  Đăng nhập Google để đồng bộ ví GP
+                  {signingIn ? 'Đang mở đăng nhập...' : 'Đăng nhập Google để đồng bộ ví GP'}
                 </button>
               )}
             </div>
@@ -67,7 +69,7 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
 
           <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-emerald-800/80 pt-5 lg:pt-0 lg:pl-7">
             <p className="text-xs text-emerald-300 font-medium">
-              {profile ? `Ví Điểm Xanh · ${profile.className}` : 'Chế độ xem trực tiếp'}
+              {profile ? `Ví Điểm Xanh · ${profile.className}` : 'Quỹ Sách Tiếp Sức toàn trường'}
             </p>
             <div className="mt-1.5 font-mono text-3xl sm:text-4xl font-bold tabular-nums text-white">
               {profile ? `${profile.gp.toLocaleString('vi-VN')} GP` : `${schoolStats.fundGp.toLocaleString('vi-VN')} GP`}
@@ -75,7 +77,7 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
             <p className="mt-1 text-xs text-emerald-200/85">
               {profile
                 ? `${profile.displayName} · Đã đăng ${profile.itemsPostedCount} món · Nộp ${profile.wasteSubmittedKg.toFixed(1)} kg`
-                : 'Tổng Điểm Xanh đang tích lũy cho Quỹ Sách Tiếp Sức toàn trường'}
+                : 'Dữ liệu thực tế cập nhật trực tiếp từ Firestore khi học sinh tham gia'}
             </p>
             <div className="mt-4 flex items-center gap-4 text-xs text-emerald-200">
               <button
@@ -107,7 +109,7 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
           <p className="mt-2 font-mono text-3xl font-bold text-slate-900 tabular-nums" data-testid="kpi-items">
             {schoolStats.itemsExchanged.toLocaleString('vi-VN')}
           </p>
-          <p className="mt-1.5 text-xs text-emerald-700 font-medium">Tiết kiệm ~45% chi phí mua mới</p>
+          <p className="mt-1.5 text-xs text-emerald-700 font-medium">Giao dịch thực tế qua EduSwap</p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
@@ -124,7 +126,9 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
             {schoolStats.co2Kg.toFixed(1)} kg
           </p>
           <p className="mt-1.5 text-xs text-emerald-700 font-medium">
-            Tương đương ~{Math.max(1, Math.round(schoolStats.co2Kg / 21))} cây xanh trưởng thành
+            {schoolStats.co2Kg > 0
+              ? `Tương đương ~${Math.max(1, Math.round(schoolStats.co2Kg / 21))} cây xanh trưởng thành`
+              : 'Tính tự động từ phiếu EcoDrop'}
           </p>
         </div>
 
@@ -147,14 +151,12 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
               <h2 className="text-base font-bold text-slate-900">
                 Cơ cấu vật liệu tái chế tại Trạm Xanh
               </h2>
-              <span className="text-xs text-slate-500 whitespace-nowrap">
-                {hasLiveDatabaseData ? 'Đồng bộ Firestore' : 'Dữ liệu khởi điểm'}
-              </span>
+              <span className="text-xs text-slate-500 whitespace-nowrap">Dữ liệu thời gian thực</span>
             </div>
 
             <div className="mt-6 space-y-4">
               {materialRows.map((item) => {
-                const widthPct = Math.max(4, Math.round((item.val / maxMaterialKg) * 100));
+                const widthPct = item.val > 0 ? Math.max(4, Math.round((item.val / maxMaterialKg) * 100)) : 0;
                 return (
                   <div key={item.key} className="space-y-1.5">
                     <div className="flex items-center justify-between text-sm">
@@ -173,6 +175,12 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
                 );
               })}
             </div>
+
+            {!hasAnyWaste && (
+              <p className="mt-4 text-xs text-slate-500">
+                Chưa có lượt nộp rác tái chế nào được ghi nhận. Hãy khai báo lần nộp đầu tiên tại Trạm EcoDrop.
+              </p>
+            )}
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
@@ -201,20 +209,29 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
               </button>
             </div>
 
-            <ul className="mt-4 divide-y divide-slate-100" data-testid="activity-feed">
-              {activities.slice(0, 6).map((act) => (
-                <li key={act.id} className="py-3 flex items-start justify-between gap-3 text-sm">
-                  <span className="text-slate-700 leading-snug">{act.text}</span>
-                  <span
-                    className={`font-mono text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums ${
-                      act.type === 'plus' ? 'text-emerald-700' : 'text-amber-700'
-                    }`}
-                  >
-                    {act.delta}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {activities.length === 0 ? (
+              <div className="mt-6 py-8 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/70 px-4">
+                <p className="text-sm font-semibold text-slate-700">Chưa có hoạt động nào</p>
+                <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                  Mọi lượt đăng SGK, đổi đồ, nộp rác EcoDrop và đóng góp Quỹ Sách của học sinh sẽ hiện trực tiếp tại đây.
+                </p>
+              </div>
+            ) : (
+              <ul className="mt-4 divide-y divide-slate-100" data-testid="activity-feed">
+                {activities.slice(0, 6).map((act) => (
+                  <li key={act.id} className="py-3 flex items-start justify-between gap-3 text-sm">
+                    <span className="text-slate-700 leading-snug">{act.text}</span>
+                    <span
+                      className={`font-mono text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums ${
+                        act.type === 'plus' ? 'text-emerald-700' : 'text-amber-700'
+                      }`}
+                    >
+                      {act.delta}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">

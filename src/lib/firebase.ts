@@ -1,11 +1,30 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
+  GoogleAuthProvider,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  inMemoryPersistence,
+} from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+
+// Support iframe/restricted browser storage by including inMemoryPersistence as final fallback
+export const auth = initializeAuth(app, {
+  persistence: [
+    indexedDBLocalPersistence,
+    browserLocalPersistence,
+    browserSessionPersistence,
+    inMemoryPersistence,
+  ],
+  popupRedirectResolver: browserPopupRedirectResolver,
+});
+
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -75,6 +94,54 @@ export function formatFriendlyFirestoreError(error: unknown): string {
     return 'Mất kết nối mạng tới cơ sở dữ liệu. Vui lòng kiểm tra đường truyền và thử lại.';
   }
   return 'Không thể đồng bộ dữ liệu lúc này. Vui lòng thử lại.';
+}
+
+export function formatGoogleAuthError(error: unknown): {
+  ignored: boolean;
+  message: string;
+  suggestNewTab: boolean;
+} {
+  const code = (error as { code?: string })?.code || 'unknown';
+  const rawMessage = error instanceof Error ? error.message : String(error);
+  console.error('Firebase Google Auth error:', code, rawMessage);
+
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return { ignored: true, message: '', suggestNewTab: false };
+  }
+  if (code === 'auth/popup-blocked') {
+    return {
+      ignored: false,
+      message: 'Trình duyệt đang chặn cửa sổ đăng nhập Google (auth/popup-blocked). Hãy cho phép cửa sổ bật lên hoặc mở ứng dụng trong tab mới.',
+      suggestNewTab: true,
+    };
+  }
+  if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    return {
+      ignored: false,
+      message: `Tên miền "${host}" chưa nằm trong danh sách tên miền được cấp phép của Firebase Auth (auth/unauthorized-domain).`,
+      suggestNewTab: true,
+    };
+  }
+  if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') {
+    return {
+      ignored: false,
+      message: `Trình duyệt đang chặn bộ nhớ phiên trong khung nhúng (${code}). Vui lòng mở ứng dụng trong tab mới để đăng nhập Google.`,
+      suggestNewTab: true,
+    };
+  }
+  if (code === 'auth/network-request-failed') {
+    return {
+      ignored: false,
+      message: 'Lỗi kết nối mạng tới máy chủ Google Auth (auth/network-request-failed). Vui lòng kiểm tra kết nối và thử lại.',
+      suggestNewTab: false,
+    };
+  }
+  return {
+    ignored: false,
+    message: `Đăng nhập Google không thành công (${code}). Nếu đang mở trong khung xem trước, hãy thử mở ứng dụng ở tab mới.`,
+    suggestNewTab: true,
+  };
 }
 
 async function testConnection() {

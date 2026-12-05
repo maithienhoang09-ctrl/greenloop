@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Leaf } from 'lucide-react';
+import { ExternalLink, Leaf, X } from 'lucide-react';
 import { GreenLoopProvider, useGreenLoop } from './context/GreenLoopContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardView, type AppView } from './components/DashboardView';
@@ -20,7 +20,15 @@ const NAV_ITEMS: Array<{ id: Exclude<AppView, 'profile'>; label: string; mobileL
 ];
 
 function AppShell() {
-  const { user, profile, authReady, signInWithGoogle } = useGreenLoop();
+  const {
+    user,
+    profile,
+    authReady,
+    signingIn,
+    authError,
+    clearAuthError,
+    signInWithGoogle,
+  } = useGreenLoop();
   const [activeView, setActiveView] = useState<AppView>('dashboard');
   const [prefillSwap, setPrefillSwap] = useState<{ title: string; gp: number } | null>(null);
 
@@ -87,10 +95,11 @@ function AppShell() {
             ) : (
               <button
                 type="button"
+                disabled={signingIn}
                 onClick={signInWithGoogle}
-                className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
-                Đăng nhập Google
+                {signingIn ? 'Đang đăng nhập...' : 'Đăng nhập Google'}
               </button>
             )}
           </div>
@@ -123,6 +132,38 @@ function AppShell() {
       </header>
 
       <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-7 sm:py-9">
+        {authError && (
+          <div
+            role="alert"
+            className="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-amber-950"
+          >
+            <div className="space-y-1">
+              <p className="font-semibold">Không thể hoàn tất đăng nhập Google</p>
+              <p className="text-xs text-amber-900 leading-relaxed">{authError.message}</p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {authError.suggestNewTab && (
+                <a
+                  href={typeof window !== 'undefined' ? window.location.href : '/'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  Mở ứng dụng ở tab mới
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={clearAuthError}
+                aria-label="Đóng thông báo lỗi đăng nhập"
+                className="p-1.5 text-amber-800 hover:text-amber-950 rounded-lg hover:bg-amber-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
         {activeView === 'dashboard' && <DashboardView onNavigate={setActiveView} />}
         {activeView === 'eduswap' && (
           <EduSwapView

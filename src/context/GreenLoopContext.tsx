@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
+  browserPopupRedirectResolver,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -20,6 +21,7 @@ import {
   BOOTSTRAPPED_ADMIN_EMAIL,
   db,
   formatFriendlyFirestoreError,
+  formatGoogleAuthError,
   googleProvider,
   handleFirestoreError,
   OperationType,
@@ -29,15 +31,14 @@ import {
   type MarketplaceItemRecord,
 } from '../lib/domain';
 import {
-  BASELINE_ACTIVITIES,
-  BASELINE_CLASSES,
-  BASELINE_ITEMS,
-  BASELINE_SCHOOL_STATS,
+  EMPTY_SCHOOL_STATS,
   type ActivityLogDoc,
   type ClassScoreDoc,
+  type EcoDropDoc,
+  type RedemptionDoc,
   type SchoolStatsDoc,
-} from '../lib/seedData';
-import type { EcoDropDoc, RedemptionDoc, UserProfileDoc } from '../lib/firestoreService';
+  type UserProfileDoc,
+} from '../lib/firestoreService';
 
 export interface ToastItem {
   id: string;
@@ -45,15 +46,22 @@ export interface ToastItem {
   kind: 'success' | 'error' | 'info';
 }
 
+export interface AuthErrorState {
+  message: string;
+  suggestNewTab: boolean;
+}
+
 interface GreenLoopContextValue {
   user: User | null;
   authReady: boolean;
+  signingIn: boolean;
+  authError: AuthErrorState | null;
+  clearAuthError: () => void;
   profile: UserProfileDoc | null;
   profileLoading: boolean;
   needsOnboarding: boolean;
   isAdmin: boolean;
-  syncLive: boolean;
-  hasLiveDatabaseData: boolean;
+  dataLoading: boolean;
   hasLiveStatsDoc: boolean;
   schoolStats: SchoolStatsDoc;
   items: MarketplaceItemRecord[];
@@ -82,6 +90,10 @@ function tsToMs(val: unknown): number {
 export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<AuthErrorState | null>(null);
+  const signingInRef = useRef(false);
+
   const [profile, setProfile] = useState<UserProfileDoc | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [isAdminDoc, setIsAdminDoc] = useState(false);
@@ -90,7 +102,7 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
   const [liveItems, setLiveItems] = useState<MarketplaceItemRecord[]>([]);
   const [liveClasses, setLiveClasses] = useState<ClassScoreDoc[]>([]);
   const [liveActivities, setLiveActivities] = useState<ActivityLogDoc[]>([]);
-  const [syncLive, setSyncLive] = useState(false);
+  const [dataLoading, setDataLoading] = useState(true);
 
   const [myEcoDrops, setMyEcoDrops] = useState<EcoDropDoc[]>([]);
   const [myRedemptions, setMyRedemptions] = useState<RedemptionDoc[]>([]);
@@ -104,18 +116,23 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => [...prev.slice(-3), { id, message, kind }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4200);
+    }, 5200);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const clearAuthError = useCallback(() => setAuthError(null), []);
+
   // Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);
+      if (firebaseUser) {
+        setAuthError(null);
+      }
     });
     return unsub;
   }, []);
@@ -177,12 +194,12 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
     return unsub;
   }, [authReady, uid, pushToast]);
 
-  // Realtime Public School Catalog listeners (items, classes, stats, activities)
+  // Realtime Public School Catalog listeners (100% live Firestore, zero mock data)
   useEffect(() => {
     const unsubStats = onSnapshot(
       doc(db, 'schoolStats', 'overview'),
       (snap) => {
-        setSyncLive(true);
+        setDataLoading(false);
         if (snap.exists()) {
           setLiveStats(snap.data() as SchoolStatsDoc);
         } else {
@@ -190,6 +207,7 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
         }
       },
       (error) => {
+        setDataLoading(false);
         console.warn('schoolStats listener warning:', error.message);
       }
     );
@@ -202,7 +220,7 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
     const unsubItems = onSnapshot(
       itemsQuery,
       (snap) => {
-        setSyncLive(true);
+        setDataLoading(false);
         const rows = snap.docs
           .map((d) => {
             const data = d.data();
@@ -230,6 +248,7 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
         setLiveItems(rows);
       },
       (error) => {
+        setDataLoading(false);
         console.warn('items listener warning:', error.message);
       }
     );
@@ -451,13 +470,22 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
   }, [authReady, uid, isAdmin]);
 
   const signInWithGoogle = useCallback(async () => {
+    if (signingInRef.current) return;
+    signingInRef.current = true;
+    setSigningIn(true);
+    setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
       pushToast('Đăng nhập thành công! Dữ liệu đang được đồng bộ thời gian thực.', 'success');
     } catch (error) {
-      const code = (error as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user') return;
-      pushToast('Không thể đăng nhập bằng Google. Vui lòng thử lại hoặc cho phép cửa sổ bật lên.', 'error');
+      const parsed = formatGoogleAuthError(error);
+      if (!parsed.ignored) {
+        setAuthError({ message: parsed.message, suggestNewTab: parsed.suggestNewTab });
+        pushToast(parsed.message, 'error');
+      }
+    } finally {
+      signingInRef.current = false;
+      setSigningIn(false);
     }
   }, [pushToast]);
 
@@ -466,25 +494,23 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
     pushToast('Đã đăng xuất khỏi tài khoản.', 'info');
   }, [pushToast]);
 
-  const hasLiveDatabaseData = Boolean(
-    liveStats || liveItems.length > 0 || liveClasses.length > 0 || liveActivities.length > 0
-  );
-
   const value = useMemo<GreenLoopContextValue>(
     () => ({
       user,
       authReady,
+      signingIn,
+      authError,
+      clearAuthError,
       profile,
       profileLoading,
       needsOnboarding: Boolean(authReady && user && !profileLoading && !profile),
       isAdmin,
-      syncLive,
-      hasLiveDatabaseData,
+      dataLoading,
       hasLiveStatsDoc: Boolean(liveStats),
-      schoolStats: liveStats ?? BASELINE_SCHOOL_STATS,
-      items: liveItems.length > 0 ? liveItems : BASELINE_ITEMS,
-      classes: liveClasses.length > 0 ? liveClasses : BASELINE_CLASSES,
-      activities: liveActivities.length > 0 ? liveActivities : BASELINE_ACTIVITIES,
+      schoolStats: liveStats ?? EMPTY_SCHOOL_STATS,
+      items: liveItems,
+      classes: liveClasses,
+      activities: liveActivities,
       myEcoDrops,
       myRedemptions,
       allEcoDrops,
@@ -498,11 +524,13 @@ export function GreenLoopProvider({ children }: { children: React.ReactNode }) {
     [
       user,
       authReady,
+      signingIn,
+      authError,
+      clearAuthError,
       profile,
       profileLoading,
       isAdmin,
-      syncLive,
-      hasLiveDatabaseData,
+      dataLoading,
       liveStats,
       liveItems,
       liveClasses,

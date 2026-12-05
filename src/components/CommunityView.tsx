@@ -28,7 +28,6 @@ export function CommunityView() {
 
   const handleDonate = async (amount: number) => {
     if (!user || !profile) {
-      pushToast('Vui lòng đăng nhập Google để quyên góp Điểm Xanh vào Quỹ Sách.', 'info');
       signInWithGoogle();
       return;
     }
@@ -51,7 +50,6 @@ export function CommunityView() {
 
   const handleRedeem = async (reward: RewardOption) => {
     if (!user || !profile) {
-      pushToast('Vui lòng đăng nhập Google để đổi quà Xanh từ ví Điểm Xanh.', 'info');
       signInWithGoogle();
       return;
     }
@@ -90,57 +88,66 @@ export function CommunityView() {
           </div>
 
           <div className="mt-5 space-y-3" data-testid="class-leaderboard">
-            {classes.map((cls, index) => {
-              const pct = Math.max(6, Math.round((cls.points / maxPoints) * 100));
-              const isUserClass = profile?.className === cls.name;
+            {classes.length === 0 ? (
+              <div className="py-10 px-4 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/70">
+                <p className="text-sm font-semibold text-slate-700">Chưa có Chi đoàn nào trên bảng xếp hạng</p>
+                <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+                  Điểm thi đua sẽ xuất hiện tự động ngay khi học sinh đăng nhập và nộp rác tái chế tại Trạm EcoDrop cho lớp của mình.
+                </p>
+              </div>
+            ) : (
+              classes.map((cls, index) => {
+                const pct = Math.max(6, Math.round((cls.points / maxPoints) * 100));
+                const isUserClass = profile?.className === cls.name;
 
-              return (
-                <div
-                  key={cls.id}
-                  className={`p-3.5 rounded-xl border ${
-                    isUserClass ? 'bg-emerald-50/60 border-emerald-300' : 'bg-white border-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span
-                        className={`w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
-                          index === 0
-                            ? 'bg-amber-100 text-amber-900'
-                            : index === 1
-                            ? 'bg-slate-200 text-slate-800'
-                            : index === 2
-                            ? 'bg-orange-100 text-orange-900'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-slate-900 truncate">
-                          Chi đoàn {cls.name}
-                          {isUserClass && <span className="text-xs font-medium text-emerald-700"> · Lớp của bạn</span>}
-                        </p>
-                        <p className="text-xs text-slate-500 tabular-nums">
-                          {cls.wasteKg.toFixed(1)} kg rác tái chế · {cls.contributionsCount} lượt nộp
-                        </p>
+                return (
+                  <div
+                    key={cls.id}
+                    className={`p-3.5 rounded-xl border ${
+                      isUserClass ? 'bg-emerald-50/60 border-emerald-300' : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                            index === 0
+                              ? 'bg-amber-100 text-amber-900'
+                              : index === 1
+                              ? 'bg-slate-200 text-slate-800'
+                              : index === 2
+                              ? 'bg-orange-100 text-orange-900'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 truncate">
+                            Chi đoàn {cls.name}
+                            {isUserClass && <span className="text-xs font-medium text-emerald-700"> · Lớp của bạn</span>}
+                          </p>
+                          <p className="text-xs text-slate-500 tabular-nums">
+                            {cls.wasteKg.toFixed(1)} kg rác tái chế · {cls.contributionsCount} lượt nộp
+                          </p>
+                        </div>
                       </div>
+
+                      <span className="font-mono text-sm font-bold text-emerald-700 tabular-nums whitespace-nowrap shrink-0">
+                        {cls.points.toLocaleString('vi-VN')} điểm
+                      </span>
                     </div>
 
-                    <span className="font-mono text-sm font-bold text-emerald-700 tabular-nums whitespace-nowrap shrink-0">
-                      {cls.points.toLocaleString('vi-VN')} điểm
-                    </span>
+                    <div className="mt-2.5 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
-
-                  <div className="mt-2.5 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-emerald-600 rounded-full transition-all duration-300"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </section>
 

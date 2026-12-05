@@ -35,10 +35,7 @@ export function GreenAiView({ onJumpEcoDrop, onJumpPostItem }: GreenAiViewProps)
   const [imagePayload, setImagePayload] = useState<{ base64: string; mimeType: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [result, setResult] = useState<GreenAiResult | null>(() => {
-    const initial = matchSchoolGuide('chai trà sữa');
-    return initial ? { ...initial, source: 'guide' } : null;
-  });
+  const [result, setResult] = useState<GreenAiResult | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 

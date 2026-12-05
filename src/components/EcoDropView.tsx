@@ -51,7 +51,6 @@ export function EcoDropView() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !profile) {
-      pushToast('Vui lòng đăng nhập Google để ghi nhận rác tái chế và cộng Điểm Xanh vào ví.', 'info');
       signInWithGoogle();
       return;
     }

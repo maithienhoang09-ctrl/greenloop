@@ -43,7 +43,6 @@ export function EduSwapView({ prefillTitle, prefillGp, onClearPrefill }: EduSwap
     items,
     schoolStats,
     hasLiveStatsDoc,
-    hasLiveDatabaseData,
     signInWithGoogle,
     pushToast,
   } = useGreenLoop();
@@ -80,7 +79,6 @@ export function EduSwapView({ prefillTitle, prefillGp, onClearPrefill }: EduSwap
 
   const openPostModal = () => {
     if (!user || !profile) {
-      pushToast('Vui lòng đăng nhập Google để đăng đồ lên Chợ Xanh.', 'info');
       signInWithGoogle();
       return;
     }
@@ -126,12 +124,7 @@ export function EduSwapView({ prefillTitle, prefillGp, onClearPrefill }: EduSwap
 
   const handleClaim = async (item: MarketplaceItemRecord) => {
     if (!user || !profile) {
-      pushToast('Vui lòng đăng nhập Google để đặt đổi vật phẩm bằng Điểm Xanh.', 'info');
       signInWithGoogle();
-      return;
-    }
-    if (!hasLiveDatabaseData && item.id.startsWith('seed_')) {
-      pushToast('Đây là vật phẩm mẫu khởi điểm. Quản trị viên cần bấm "Khởi tạo dữ liệu trường" hoặc bạn hãy đăng món thật để trao đổi ngay!', 'info');
       return;
     }
     setBusyItemId(item.id);
@@ -298,31 +291,51 @@ export function EduSwapView({ prefillTitle, prefillGp, onClearPrefill }: EduSwap
       {/* Results Grid */}
       {filteredItems.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-10 text-center">
-          <p className="text-sm font-semibold text-slate-800">Không tìm thấy vật phẩm phù hợp bộ lọc</p>
-          <p className="mt-1 text-sm text-slate-500">
-            Thử đổi từ khóa tìm kiếm, chọn danh mục khác hoặc đăng đồ học tập của bạn lên Chợ Xanh.
-          </p>
-          <div className="mt-4 flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setQueryText('');
-                setCategory('Tất cả');
-                setGrade('Tất cả');
-                setStatusFilter('all');
-              }}
-              className="px-4 py-2 text-sm font-semibold text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
-            >
-              Xóa bộ lọc
-            </button>
-            <button
-              type="button"
-              onClick={openPostModal}
-              className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
-            >
-              Đăng vật phẩm đầu tiên
-            </button>
-          </div>
+          {items.length === 0 ? (
+            <>
+              <p className="text-sm font-semibold text-slate-800">Chợ Xanh chưa có vật phẩm nào</p>
+              <p className="mt-1 text-sm text-slate-500">
+                Đăng SGK, đồng phục hoặc dụng cụ học tập cũ đầu tiên của trường để nhận thưởng +{POST_BONUS_GP} GP.
+              </p>
+              <div className="mt-4 flex items-center justify-center">
+                <button
+                  type="button"
+                  onClick={openPostModal}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
+                >
+                  Đăng vật phẩm đầu tiên
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-slate-800">Không tìm thấy vật phẩm phù hợp bộ lọc</p>
+              <p className="mt-1 text-sm text-slate-500">
+                Thử đổi từ khóa tìm kiếm, chọn danh mục khác hoặc đăng đồ học tập của bạn lên Chợ Xanh.
+              </p>
+              <div className="mt-4 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueryText('');
+                    setCategory('Tất cả');
+                    setGrade('Tất cả');
+                    setStatusFilter('all');
+                  }}
+                  className="px-4 py-2 text-sm font-semibold text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                >
+                  Xóa bộ lọc
+                </button>
+                <button
+                  type="button"
+                  onClick={openPostModal}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
+                >
+                  Đăng vật phẩm mới
+                </button>
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="marketplace-grid">

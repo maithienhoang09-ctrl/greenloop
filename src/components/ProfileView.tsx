@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Database, LogOut, ShieldCheck, User as UserIcon, XCircle } from 'lucide-react';
+import { CheckCircle2, LogOut, ShieldCheck, User as UserIcon, XCircle } from 'lucide-react';
 import { CLASS_OPTIONS, WASTE_RATES } from '../lib/domain';
 import {
   markItemHandoverCompleted,
   markRedemptionCompleted,
-  seedSchoolDemoData,
   updateUserProfileIdentity,
   verifyEcoDropStatus,
 } from '../lib/firestoreService';
@@ -21,7 +20,6 @@ export function ProfileView() {
     myRedemptions,
     allEcoDrops,
     allRedemptions,
-    hasLiveDatabaseData,
     signInWithGoogle,
     logout,
     pushToast,
@@ -32,7 +30,6 @@ export function ProfileView() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [adminSearch, setAdminSearch] = useState('');
-  const [seeding, setSeeding] = useState(false);
   const [busyAdminId, setBusyAdminId] = useState<string | null>(null);
 
   if (!user || !profile) {
@@ -69,18 +66,6 @@ export function ProfileView() {
       pushToast(formatFriendlyFirestoreError(err), 'error');
     } finally {
       setSavingProfile(false);
-    }
-  };
-
-  const handleSeedDatabase = async () => {
-    setSeeding(true);
-    try {
-      await seedSchoolDemoData(user.uid);
-      pushToast('Đã khởi tạo dữ liệu trường THPT Thái Hòa lên Firestore thành công!', 'success');
-    } catch (err) {
-      pushToast(formatFriendlyFirestoreError(err), 'error');
-    } finally {
-      setSeeding(false);
     }
   };
 
@@ -280,30 +265,14 @@ export function ProfileView() {
       {/* Admin / Volunteer Station Desk */}
       {isAdmin && (
         <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-700" />
-                <h2 className="text-lg font-bold text-slate-900">Bàn Trực Trạm Xanh (Quản trị &amp; Tình nguyện viên)</h2>
-              </div>
-              <p className="mt-1 text-xs text-slate-600">
-                Tra cứu mã QR để xác thực phiếu cân EcoDrop, bàn giao đồ EduSwap và trao quà Xanh.
-              </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-emerald-700" />
+              <h2 className="text-lg font-bold text-slate-900">Bàn Trực Trạm Xanh (Quản trị &amp; Tình nguyện viên)</h2>
             </div>
-
-            <button
-              type="button"
-              disabled={seeding}
-              onClick={handleSeedDatabase}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-            >
-              <Database className="w-4 h-4" />
-              {seeding
-                ? 'Đang khởi tạo...'
-                : hasLiveDatabaseData
-                ? 'Đồng bộ lại dữ liệu mẫu trường'
-                : 'Khởi tạo dữ liệu mẫu trường lên Firestore'}
-            </button>
+            <p className="mt-1 text-xs text-slate-600">
+              Tra cứu mã QR để xác thực phiếu cân EcoDrop, bàn giao đồ EduSwap và trao quà Xanh.
+            </p>
           </div>
 
           <input

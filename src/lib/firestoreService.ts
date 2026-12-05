@@ -1,5 +1,4 @@
 import {
-  collection,
   doc,
   getDoc,
   serverTimestamp,
@@ -21,13 +20,52 @@ import {
   type RewardOption,
   type WasteType,
 } from './domain';
-import {
-  BASELINE_ACTIVITIES,
-  BASELINE_CLASSES,
-  BASELINE_ITEMS,
-  BASELINE_SCHOOL_STATS,
-  type SchoolStatsDoc,
-} from './seedData';
+
+export interface SchoolStatsDoc {
+  itemsExchanged: number;
+  wasteKg: number;
+  co2Kg: number;
+  fundGp: number;
+  fundTargetGp: number;
+  paperKg: number;
+  petKg: number;
+  aluKg: number;
+  batteryKg: number;
+  visibility: 'school';
+}
+
+export interface ClassScoreDoc {
+  id: string;
+  name: string;
+  points: number;
+  wasteKg: number;
+  contributionsCount: number;
+  visibility: 'school';
+}
+
+export interface ActivityLogDoc {
+  id: string;
+  text: string;
+  delta: string;
+  type: 'plus' | 'minus';
+  category: 'swap' | 'ecodrop' | 'fund' | 'reward';
+  actorId: string;
+  visibility: 'school';
+  createdAtMs?: number;
+}
+
+export const EMPTY_SCHOOL_STATS: SchoolStatsDoc = {
+  itemsExchanged: 0,
+  wasteKg: 0,
+  co2Kg: 0,
+  fundGp: 0,
+  fundTargetGp: 2000,
+  paperKg: 0,
+  petKg: 0,
+  aluKg: 0,
+  batteryKg: 0,
+  visibility: 'school',
+};
 
 export interface UserProfileDoc {
   uid: string;
@@ -220,16 +258,8 @@ export async function claimMarketplaceItem(
       });
     } else {
       batch.set(doc(db, 'schoolStats', 'overview'), {
+        ...EMPTY_SCHOOL_STATS,
         itemsExchanged: 1,
-        wasteKg: 0,
-        co2Kg: 0,
-        fundGp: 0,
-        fundTargetGp: 2000,
-        paperKg: 0,
-        petKg: 0,
-        aluKg: 0,
-        batteryKg: 0,
-        visibility: 'school',
         updatedAt: serverTimestamp(),
       });
     }
@@ -380,16 +410,10 @@ export async function submitEcoDrop(params: {
       });
     } else {
       batch.set(doc(db, 'schoolStats', 'overview'), {
-        itemsExchanged: 0,
+        ...EMPTY_SCHOOL_STATS,
         wasteKg: calc.weightKg,
         co2Kg: calc.savedCo2,
-        fundGp: 0,
-        fundTargetGp: 2000,
-        paperKg: wasteType === 'paper' ? calc.weightKg : 0,
-        petKg: wasteType === 'pet' ? calc.weightKg : 0,
-        aluKg: wasteType === 'alu' ? calc.weightKg : 0,
-        batteryKg: wasteType === 'battery' ? calc.weightKg : 0,
-        visibility: 'school',
+        [materialField]: calc.weightKg,
         updatedAt: serverTimestamp(),
       });
     }
@@ -462,16 +486,8 @@ export async function donateToBookFund(params: {
       });
     } else {
       batch.set(doc(db, 'schoolStats', 'overview'), {
-        itemsExchanged: 0,
-        wasteKg: 0,
-        co2Kg: 0,
+        ...EMPTY_SCHOOL_STATS,
         fundGp: amount,
-        fundTargetGp: 2000,
-        paperKg: 0,
-        petKg: 0,
-        aluKg: 0,
-        batteryKg: 0,
-        visibility: 'school',
         updatedAt: serverTimestamp(),
       });
     }
@@ -564,65 +580,5 @@ export async function markRedemptionCompleted(redemptionId: string): Promise<voi
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `redemptions/${redemptionId}`);
-  }
-}
-
-export async function seedSchoolDemoData(adminUid: string): Promise<void> {
-  try {
-    const batch = writeBatch(db);
-
-    batch.set(doc(db, 'schoolStats', 'overview'), {
-      ...BASELINE_SCHOOL_STATS,
-      updatedAt: serverTimestamp(),
-    });
-
-    for (const cls of BASELINE_CLASSES) {
-      batch.set(doc(db, 'classes', cls.id), {
-        name: cls.name,
-        points: cls.points,
-        wasteKg: cls.wasteKg,
-        contributionsCount: cls.contributionsCount,
-        visibility: 'school',
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const item of BASELINE_ITEMS) {
-      batch.set(doc(db, 'items', item.id), {
-        title: item.title,
-        category: item.category,
-        grade: item.grade,
-        condition: item.condition,
-        gp: item.gp,
-        desc: item.desc,
-        ownerId: item.ownerId,
-        ownerName: item.ownerName,
-        ownerClass: item.ownerClass,
-        status: 'available',
-        claimedBy: '',
-        claimedByName: '',
-        claimedByClass: '',
-        claimCode: '',
-        visibility: 'school',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const act of BASELINE_ACTIVITIES) {
-      batch.set(doc(db, 'activities', act.id), {
-        text: act.text,
-        delta: act.delta,
-        type: act.type,
-        category: act.category,
-        actorId: adminUid,
-        visibility: 'school',
-        createdAt: serverTimestamp(),
-      });
-    }
-
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'schoolStats/overview');
   }
 }
